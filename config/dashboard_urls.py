@@ -31,7 +31,7 @@ def _position_norm(position, academic_year, rate='rate_1'):
 @api_view(['GET'])
 @permission_classes([IsApplicationAdmin])
 def stats(request):
-    teachers = Teacher.objects.count()
+    teachers = sum(1 for t in Teacher.objects.all() if not getattr(t, 'faqat_xodim', False))
     rejalar = Reja.objects.select_related('teacher').all()
 
     # DL/MD biriktirma soatlari (o'qituvchi bo'yicha)

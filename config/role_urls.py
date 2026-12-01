@@ -107,8 +107,10 @@ def rol_dashboard(request):
     oquv = request.query_params.get('oquvYili')
 
     mapping = teacher_departments()
+    # "Faqat xodim" (dekan, mudir kabi dars bermaydigan hisoblar) o'qituvchi sifatida sanalmaydi
     teachers = scope_filter(Teacher.objects.all(), request.user,
-                            departments_of=lambda t: mapping.get(t.id, []))
+                            departments_of=lambda t: mapping.get(t.id, [])
+                            ).filter_fn(lambda t: not getattr(t, 'faqat_xodim', False))
     rejalar = scope_filter(Reja.objects.select_related('teacher', 'department').all(), request.user,
                            departments_of=lambda r: [r.department_id])
     if oquv:
