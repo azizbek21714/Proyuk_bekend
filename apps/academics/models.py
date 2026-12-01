@@ -158,3 +158,21 @@ class Dak(odm.Model):
 
     def __str__(self):
         return f"{self.type} ({self.hours} hours)"
+
+
+class FanDasturi(odm.Model):
+    """Fan dasturi (sillabus) fayli: kafedra mudiri yuklaydi, fan o'qituvchilari ko'radi. Har bir fanga bitta."""
+    subject = odm.ForeignKey('academics.Subject', on_delete=odm.CASCADE, related_name='dasturlar')
+    department = odm.ForeignKey('departments.Department', on_delete=odm.SET_NULL, null=True,
+                                related_name='fan_dasturlari')
+    path = odm.CharField(max_length=500)
+    nomi = odm.CharField(max_length=255)
+    hajm = odm.IntegerField(positive=True, default=0)
+    mime = odm.CharField(max_length=120, blank=True, default='')
+    yuklovchi_id = odm.IntegerField(null=True)
+    edited_at = odm.DateTimeField(auto_now=True)
+    created_at = odm.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-edited_at']
+        unique = [odm.UniqueKey('fan_dasturi_subject', lambda o: [o.subject_id])]

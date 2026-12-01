@@ -235,6 +235,7 @@ auth_patterns = [
 ]
 
 from apps.workload import evidence_views  # noqa: E402
+from config import fan_dastur_views  # noqa: E402
 
 crud_patterns = [
     path('xabarlar/', xabarlar),
@@ -243,6 +244,9 @@ crud_patterns = [
     path('ish-dalillari/<int:pk>/', evidence_views.dalil_detail),
     path('ish-dalillari/<int:pk>/tekshirish/', evidence_views.dalil_tekshirish),
     path('ish-dalillari/<int:pk>/fayl/', evidence_views.dalil_fayl),
+    path('fan-dasturlari/', fan_dastur_views.fan_dasturlari),
+    path('fan-dasturlari/<int:pk>/', fan_dastur_views.fan_dasturi),
+    path('fan-dasturlari/<int:pk>/fayl/', fan_dastur_views.fan_dasturi_fayl),
 ]
 
 from apps.workload import report_views  # noqa: E402
