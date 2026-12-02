@@ -144,8 +144,14 @@ def rol_dashboard(request):
         'kunSoni': (timezone.now().date() - (r.edited_at or r.created_at).date()).days,
     } for r, a in pending_for(request.user, rejalar)]
 
+    # Kafedralarning umumiy yillik yuklamasi (Yuklama bo'limidagi soat) — taqsimlangan soat bilan solishtirish uchun
+    from apps.departments.models import Department
+    kafedra_yuklama = {str(d.id): d.yillik_yuklama or 0
+                       for d in scope_filter(Department.objects.all(), request.user, departments_of=lambda d: [d.id])}
+
     return Response({
         'scope': scope_obj.as_dict(),
+        'kafedraYuklamalari': kafedra_yuklama,
         'stats': {
             'jamiOqituvchilar': teachers_count,
             'jamiRejalar': len(rejalar),
