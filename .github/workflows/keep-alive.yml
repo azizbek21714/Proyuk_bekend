@@ -1,0 +1,23 @@
+# Render bepul tarifi 15 daqiqa so'rovsiz qolgan backendni uxlatadi (keyingi kirish 30-60 s kutadi).
+# Shu workflow har 10 daqiqada /api/health ga so'rov yuborib, backendni uyg'oq ushlab turadi.
+# /api/health bazaga murojaat qilmaydi va login talab qilmaydi.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping backend health
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://proyuk-bekend.onrender.com/api/health) && echo "HTTP $code" && [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "Backend javob bermadi"
+          exit 1
