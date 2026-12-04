@@ -11,7 +11,7 @@ from apps.departments.models import OTM, Faculty, Department
 from apps.teachers.models import Teacher
 from apps.workload.models import Reja, DlMdBiriktirma, WorkloadType, WorkloadNorm
 from apps.workload.importer import import_rows_to_yuklama
-from apps.workload.norms import POSITION_NORM_DEFAULTS, scaled_position_norm
+from apps.workload.norms import POSITION_NORM_DEFAULTS, default_position_norm, scaled_position_norm
 
 
 class IntegrationRegressionTests(StoreTestCase):
@@ -23,6 +23,9 @@ class IntegrationRegressionTests(StoreTestCase):
             'associate_professor': (700, 750),
             'professor': (650, 700),
         })
+
+    def test_acting_docent_uses_docent_norm(self):
+        self.assertEqual(default_position_norm('acting_associate_professor'), (700, 750))
 
     def test_position_norm_is_scaled_by_teacher_rate(self):
         self.assertEqual(scaled_position_norm(800, 850, 'rate_0_5_ichki'), (400, 425))

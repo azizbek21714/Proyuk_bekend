@@ -1,7 +1,7 @@
 """Teacher dashboard derived from the authenticated user's assigned workload."""
 from apps.teachers.models import Teacher
 from .models import DlMdBiriktirma, PositionNorm
-from .norms import default_position_norm, scaled_position_norm
+from .norms import default_position_norm, norm_position, scaled_position_norm
 from .services import reja_fan_hours
 
 
@@ -85,9 +85,9 @@ def teacher_dashboard_data(user):
                  entry.tur.upper(), 'Diplom loyihasi' if entry.tur == 'dl' else 'Magistrlik dissertatsiyasi')
 
     norm = PositionNorm.objects.filter(
-        position=teacher.position, academic_year__name=reja.oquv_yili,
+        position=norm_position(teacher.position), academic_year__name=reja.oquv_yili,
     ).first() or PositionNorm.objects.filter(
-        position=teacher.position, academic_year__is_active=True,
+        position=norm_position(teacher.position), academic_year__is_active=True,
     ).first()
     min_norm, max_norm = (
         (norm.minimum_hours, norm.maximum_hours)

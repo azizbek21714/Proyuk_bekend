@@ -22,7 +22,13 @@ RATE_FACTORS = {
 }
 
 
+def norm_position(position):
+    """V.b. dotsent dotsent me'yori bo'yicha ishlaydi (alohida me'yor yozuvi yo'q)."""
+    return 'associate_professor' if position == 'acting_associate_professor' else position
+
+
 def default_position_norm(position):
+    position = norm_position(position)
     return POSITION_NORM_DEFAULTS.get(position, POSITION_NORM_DEFAULTS['teacher'])
 
 

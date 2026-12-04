@@ -10,12 +10,13 @@ from django.utils import timezone
 from apps.teachers.models import Teacher
 from apps.workload.models import Reja, DlMdBiriktirma, PositionNorm, Approval
 from apps.workload.dashboard import teacher_dashboard_data
-from apps.workload.norms import default_position_norm, scaled_position_norm
+from apps.workload.norms import default_position_norm, norm_position, scaled_position_norm
 from apps.workload.services import reja_fan_hours
 from config.permissions import IsApplicationAdmin
 
 
 def _position_norm(position, academic_year, rate='rate_1'):
+    position = norm_position(position)
     norm = PositionNorm.objects.filter(
         position=position, academic_year__name=academic_year,
     ).first()

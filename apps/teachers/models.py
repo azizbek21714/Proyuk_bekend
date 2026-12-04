@@ -6,6 +6,7 @@ from apps.core import odm
 class TeacherPosition(models.TextChoices):
     PROFESSOR = 'professor', 'Professor'
     ASSOCIATE_PROFESSOR = 'associate_professor', 'Associate Professor'
+    ACTING_ASSOCIATE_PROFESSOR = 'acting_associate_professor', 'Acting Associate Professor'
     SENIOR_TEACHER = 'senior_teacher', 'Senior Teacher'
     TEACHER = 'teacher', 'Teacher'
     ASSISTANT = 'assistant', 'Assistant'
