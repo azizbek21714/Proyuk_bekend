@@ -2,10 +2,11 @@ from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.roles import UNIT_ROLES, user_scope
 from apps.core.drf import ODMModelViewSet
+from apps.core.odm import atomic
 from apps.departments.models import Department
 from .models import Teacher
 from .serializers import TeacherSerializer
-from config.permissions import require_departments, scope_filter
+from config.permissions import is_application_admin, require_departments, scope_filter
 
 
 def teacher_departments():
@@ -68,4 +69,11 @@ class TeacherViewSet(ODMModelViewSet):
     def perform_destroy(self, instance):
         if not user_scope(self.request.user).is_admin:
             require_departments(self.request.user, teacher_departments().get(instance.id, []))
-        super().perform_destroy(instance)
+        user = instance.user
+        with atomic():
+            super().perform_destroy(instance)
+            # Profili o'chirilgan o'qituvchi tizimga kira olmasin. Administrator, o'quv bo'limi va o'z hisobi bundan mustasno.
+            if (user is not None and user.id != self.request.user.id and not is_application_admin(user)
+                    and 'oquv_bolimi' not in (user.groups or [])):
+                user.is_active = False
+                user.save(update_fields=['is_active'])

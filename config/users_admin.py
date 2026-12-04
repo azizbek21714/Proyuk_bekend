@@ -26,7 +26,8 @@ from apps.teachers.models import Teacher, TeacherPosition
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.roles import user_scope
-from config.permissions import is_application_admin
+from apps.workload.models import DlMdBiriktirma, IshDalili, Reja, YillikNatija
+from config.permissions import IsApplicationAdmin, is_application_admin
 
 
 class IsAdminOrHead(BasePermission):
@@ -472,7 +473,67 @@ def foydalanuvchi_parol(request, teacher_id):
     return Response({'detail': "Parol o'rnatildi."})
 
 
+def _account_or_abort(request, user_id):
+    """Hisob (User) id bo'yicha. Administrator hisobi va o'z hisobi bu yerdan boshqarilmaydi."""
+    user = User.objects.filter(pk=user_id).first()
+    if user is None:
+        raise _Abort(Response({'detail': 'Hisob topilmadi.'}, status=status.HTTP_404_NOT_FOUND))
+    if user.id == request.user.id or is_application_admin(user):
+        raise _Abort(Response({'detail': "Administrator hisobini bu yerdan boshqarib bo'lmaydi."},
+                              status=status.HTTP_403_FORBIDDEN))
+    return user
+
+
+def _has_work(teacher):
+    """Profil o'chirilsa, birga o'chib ketadigan ish ma'lumotlari bormi."""
+    return any(m.objects.filter(teacher=teacher).exists()
+               for m in (Reja, DlMdBiriktirma, IshDalili, YillikNatija))
+
+
+@api_view(['PATCH', 'DELETE'])
+@permission_classes([IsApplicationAdmin])
+def hisob(request, user_id):
+    """Kirish hisobi (profili bo'lmasa ham). PATCH {faol} — bloklash/faollashtirish; DELETE — bazadan o'chirish.
+    O'qituvchi profili va rejalari saqlanadi; faqat hisob uchun ochilgan bo'sh xodim profili birga o'chadi."""
+    try:
+        user = _account_or_abort(request, user_id)
+    except _Abort as exc:
+        return exc.response
+    if request.method == 'PATCH':
+        if not isinstance(request.data.get('faol'), bool):
+            return _bad('faol', "Holat noto'g'ri.")
+        user.is_active = request.data['faol']
+        user.save(update_fields=['is_active'])
+        return Response({'faol': user.is_active})
+    teacher = Teacher.objects.filter(user=user).first()
+    drop_profile = teacher is not None and teacher.faqat_xodim and not _has_work(teacher)
+    with atomic():
+        user.delete()
+        if drop_profile:
+            teacher.delete()
+    return Response({'detail': "Hisob o'chirildi."})
+
+
+@api_view(['POST'])
+@permission_classes([IsApplicationAdmin])
+def hisob_parol(request, user_id):
+    """Profili yo'q hisobga yangi parol: {parol}."""
+    try:
+        user = _account_or_abort(request, user_id)
+        password = request.data.get('parol') or ''
+        if not password:
+            return _bad('parol', 'Parolni kiriting.')
+        _check_password(password, user)
+    except _Abort as exc:
+        return exc.response
+    user.set_password(password)
+    user.save()
+    return Response({'detail': "Parol o'rnatildi."})
+
+
 urlpatterns = [
+    path('foydalanuvchilar/hisob/<int:user_id>', hisob),
+    path('foydalanuvchilar/hisob/<int:user_id>/parol', hisob_parol),
     path('foydalanuvchilar', foydalanuvchilar),
     path('foydalanuvchilar/<int:teacher_id>', foydalanuvchi),
     path('foydalanuvchilar/<int:teacher_id>/parol', foydalanuvchi_parol),

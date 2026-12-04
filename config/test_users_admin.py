@@ -177,3 +177,49 @@ class HeadAccountsTests(StoreTestCase):
         c = APIClient()
         c.force_authenticate(teacher_user)
         self.assertEqual(c.get(URL).status_code, 403)
+
+
+class AccountManagementTests(StoreTestCase):
+    """Profilsiz hisoblarni boshqarish, hisobni o'chirish va o'qituvchi o'chirilganda bloklash."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser('admin', email='admin@t.test', password='x')
+        self.user = User.objects.create_user('yolgiz', email='yolgiz@t.test', password=PAROL)
+        self.client = APIClient()
+        self.client.force_authenticate(self.admin)
+        self.url = f'{URL}/hisob/{self.user.id}'
+
+    def login(self, password=PAROL):
+        return APIClient().post('/api/auth/login', {'email': 'yolgiz@t.test', 'password': password}, format='json').status_code
+
+    def test_account_without_profile(self):
+        self.assertEqual(self.client.patch(self.url, {'faol': False}, format='json').status_code, 200)
+        self.assertNotEqual(self.login(), 200)
+        self.assertEqual(self.client.patch(self.url, {'faol': True}, format='json').status_code, 200)
+        self.assertEqual(self.client.post(f'{self.url}/parol', {'parol': 'Boshqa-Parol-5512'}, format='json').status_code, 200)
+        self.assertEqual(self.login('Boshqa-Parol-5512'), 200)
+        self.assertEqual(self.client.delete(self.url).status_code, 200)
+        self.assertFalse(User.objects.filter(pk=self.user.id).exists())
+
+    def test_delete_keeps_teacher_but_drops_empty_staff_profile(self):
+        teacher = Teacher.objects.create(user=self.user, full_name='Yolgiz', email='yolgiz@t.test')
+        self.assertEqual(self.client.delete(self.url).status_code, 200)
+        self.assertIsNone(Teacher.objects.get(pk=teacher.id).user_id)
+        other = User.objects.create_user('xodim', email='xodim@t.test', password='x')
+        staff = Teacher.objects.create(user=other, full_name='Xodim', email='xodim@t.test', faqat_xodim=True)
+        self.assertEqual(self.client.delete(f'{URL}/hisob/{other.id}').status_code, 200)
+        self.assertFalse(Teacher.objects.filter(pk=staff.id).exists())
+
+    def test_guards(self):
+        self.assertEqual(self.client.delete(f'{URL}/hisob/{self.admin.id}').status_code, 403)
+        self.assertEqual(self.client.delete(f'{URL}/hisob/99999').status_code, 404)
+        c = APIClient()
+        c.force_authenticate(self.user)
+        self.assertEqual(c.delete(f'{URL}/hisob/{self.admin.id}').status_code, 403)
+        self.assertEqual(c.delete(self.url).status_code, 403)
+
+    def test_deleting_teacher_blocks_account(self):
+        teacher = Teacher.objects.create(user=self.user, full_name='Yolgiz', email='yolgiz@t.test')
+        self.assertEqual(self.client.delete(f'/api/crud/oqituvchilar/{teacher.id}/').status_code, 204)
+        self.assertFalse(User.objects.get(pk=self.user.id).is_active)
+        self.assertNotEqual(self.login(), 200)
